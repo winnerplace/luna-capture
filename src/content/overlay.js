@@ -200,7 +200,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: (node) =>
-        node.data.length >= 3 && !SKIPPED_TEXT_PARENTS.has(node.parentElement?.tagName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+        node.data.trim().length >= 2 && !SKIPPED_TEXT_PARENTS.has(node.parentElement?.tagName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
     });
     const range = document.createRange();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
