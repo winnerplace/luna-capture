@@ -1,11 +1,14 @@
 import { getCapture, listCaptures } from '../shared/db.js';
 import { FORMATS, exportImage } from '../shared/export.js';
 import { buildFilename, sanitizeFilename } from '../shared/filename.js';
+import { pixelate } from '../shared/mosaic.js';
 
 const FRESH_WINDOW_MS = 60_000;
 const HISTORY_LIMIT = 10;
 const PEN_COLOR = '#FF3B30';
 const MASK_COLOR = '#15171A';
+const MOSAIC_BLOCK_CSS_PX = 12;
+const MASK_STYLE_KEY = 'luna-capture:mask-style';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
@@ -19,6 +22,7 @@ const state = {
   format: 'png',
   scale: 'native',
   tool: null,
+  maskStyle: readMaskStyle(),
   history: [],
   drag: null,
   objectUrls: [],
@@ -138,6 +142,11 @@ function bindEvents() {
     tool.addEventListener('click', () => setTool(state.tool === tool.dataset.tool ? null : tool.dataset.tool));
   }
   $('undo').addEventListener('click', undo);
+  $('mask-options').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-mask-style]');
+    if (button) setMaskStyle(button.dataset.maskStyle);
+  });
+  setMaskStyle(state.maskStyle);
 
   for (const group of document.querySelectorAll('.segmented[data-group]')) {
     group.addEventListener('click', (event) => {
@@ -178,6 +187,37 @@ function setTool(tool) {
   for (const button of document.querySelectorAll('.tool[data-tool]')) {
     button.setAttribute('aria-pressed', String(button.dataset.tool === tool));
   }
+  $('mask-options').hidden = tool !== 'mask';
+}
+
+function readMaskStyle() {
+  try {
+    return localStorage.getItem(MASK_STYLE_KEY) === 'mosaic' ? 'mosaic' : 'fill';
+  } catch {
+    return 'fill';
+  }
+}
+
+function setMaskStyle(style) {
+  state.maskStyle = style === 'mosaic' ? 'mosaic' : 'fill';
+  for (const button of document.querySelectorAll('[data-mask-style]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.maskStyle === state.maskStyle));
+  }
+  try {
+    localStorage.setItem(MASK_STYLE_KEY, state.maskStyle);
+  } catch {}
+}
+
+function applyMask(rect) {
+  if (state.maskStyle === 'fill') {
+    context.fillStyle = MASK_COLOR;
+    context.fillRect(rect.x, rect.y, rect.width, rect.height);
+    return;
+  }
+  const block = Math.max(4, Math.round(MOSAIC_BLOCK_CSS_PX * state.record.scale));
+  const pixels = context.getImageData(rect.x, rect.y, rect.width, rect.height);
+  pixelate(pixels.data, rect.width, rect.height, block);
+  context.putImageData(pixels, rect.x, rect.y);
 }
 
 function toCanvasPoint(event) {
@@ -267,8 +307,7 @@ function onPointerUp(event) {
   if (tool === 'pen' || rect.width < 4 || rect.height < 4) return;
   pushHistory();
   if (tool === 'mask') {
-    context.fillStyle = MASK_COLOR;
-    context.fillRect(rect.x, rect.y, rect.width, rect.height);
+    applyMask(rect);
     return;
   }
   const source = snapshot();
@@ -294,6 +333,7 @@ function showMarquee(start, end) {
     height: `${Math.abs(end.y - start.y) * scale}px`,
   });
   marquee.dataset.tool = state.tool;
+  marquee.dataset.maskStyle = state.maskStyle;
   marquee.hidden = false;
 }
 

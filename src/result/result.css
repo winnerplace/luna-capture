@@ -104,6 +104,36 @@ code {
   color: #b0b5bd;
   cursor: default;
 }
+.mask-options {
+  display: flex;
+  margin-right: 6px;
+  border: 1px solid #d5d8de;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.mask-options[hidden] {
+  display: none;
+}
+.mask-options button {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid #d5d8de;
+  background: transparent;
+  color: #3a3f47;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mask-options button:last-child {
+  border-right: 0;
+}
+.mask-options button[aria-pressed="true"] {
+  background: #15171a;
+  color: #ffffff;
+  font-weight: 600;
+}
 .divider {
   width: 1px;
   height: 20px;
@@ -160,6 +190,11 @@ code {
   border-style: solid;
   border-color: #15171a;
   background: rgba(21, 23, 26, 0.6);
+}
+.marquee[data-tool="mask"][data-mask-style="mosaic"] {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
 }
 .empty {
   height: 100%;
