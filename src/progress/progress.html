@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>루나 캡쳐</title>
+  <link rel="stylesheet" href="../shared/luna.css">
+  <link rel="stylesheet" href="progress.css">
+</head>
+<body>
+  <main class="panel" aria-live="polite">
+    <div class="head">
+      <span class="title">
+        <span class="luna is-capturing" aria-hidden="true"><span class="luna-body"></span><span class="luna-eyes"><span></span><span></span></span></span>
+        <span id="title">전체 페이지 캡처 중</span>
+      </span>
+      <span id="percent" class="percent mono">0%</span>
+    </div>
+
+    <div id="bar" class="bar" role="progressbar" aria-label="캡처 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="fill" class="bar-fill"></div>
+    </div>
+
+    <div class="body">
+      <div id="segments" class="segments" aria-hidden="true"></div>
+      <div class="facts">
+        <div class="fact">
+          <span class="fact-label">구간</span>
+          <span id="step" class="fact-value mono">1 / 1</span>
+        </div>
+        <div class="fact">
+          <span class="fact-label">예상 크기</span>
+          <span id="size" class="fact-value mono"></span>
+        </div>
+        <p class="note">페이지를 한 화면씩 내리며 찍고 있습니다. 끝날 때까지 스크롤하거나 창 크기를 바꾸지 마십시오.</p>
+      </div>
+    </div>
+
+    <button id="cancel" class="cancel" type="button">캡처 취소</button>
+  </main>
+  <script type="module" src="progress.js"></script>
+</body>
+</html>

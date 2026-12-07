@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>캡처 결과 · 루나 캡쳐</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../shared/luna.css">
+  <link rel="stylesheet" href="result.css">
+</head>
+<body>
+  <div class="app">
+    <section class="preview" aria-label="캡처 미리보기">
+      <div class="preview-bar">
+        <div class="preview-title">
+          <span id="kind-label">캡처</span>
+          <code id="selector" class="chip" hidden></code>
+        </div>
+        <div class="tools" role="toolbar" aria-label="편집 도구">
+          <button class="tool" type="button" data-tool="crop" aria-pressed="false" aria-label="자르기" title="자르기">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg>
+          </button>
+          <button class="tool" type="button" data-tool="pen" aria-pressed="false" aria-label="펜으로 표시" title="펜으로 표시">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"></path><path d="M14 6l3 3"></path></svg>
+          </button>
+          <button class="tool" type="button" data-tool="mask" aria-pressed="false" aria-label="가리기" title="가리기">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"></rect><path d="M7 7v10M11 7v10M15 7v10"></path></svg>
+          </button>
+          <button id="undo" class="tool" type="button" aria-label="실행 취소" title="실행 취소" disabled>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+          </button>
+          <span class="divider" aria-hidden="true"></span>
+          <span id="zoom" class="zoom mono">100%</span>
+        </div>
+      </div>
+      <div id="stage" class="stage">
+        <div id="canvas-wrap" class="canvas-wrap" hidden>
+          <canvas id="canvas"></canvas>
+          <div id="marquee" class="marquee" hidden></div>
+        </div>
+        <div id="empty" class="empty" hidden>
+          <span class="luna is-idle" aria-hidden="true"><span class="luna-body"></span><span class="luna-eyes"><span></span><span></span></span></span>
+          <p>아직 캡처가 없습니다. 툴바의 루나 캡쳐 아이콘을 눌러 시작하십시오.</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div id="done" class="done" hidden>
+        <span class="luna is-done" aria-hidden="true"><span class="luna-body"></span><span class="luna-eyes"><span></span><span></span></span></span>
+        <span id="done-text">캡처를 마쳤습니다</span>
+      </div>
+
+      <div id="details" class="details" hidden>
+        <div class="field">
+          <label for="filename" class="field-label">파일 이름</label>
+          <input id="filename" type="text" spellcheck="false" autocomplete="off">
+        </div>
+
+        <dl class="info">
+          <dt>크기</dt>
+          <dd id="info-size" class="mono"></dd>
+          <dt>출처</dt>
+          <dd><a id="info-source" target="_blank" rel="noopener noreferrer"></a></dd>
+          <dt>캡처 시각</dt>
+          <dd id="info-time"></dd>
+        </dl>
+
+        <div class="field">
+          <span class="field-label" id="format-label">형식</span>
+          <div class="segmented" role="group" aria-labelledby="format-label" data-group="format">
+            <button type="button" data-value="png">PNG</button>
+            <button type="button" data-value="jpg">JPG</button>
+            <button type="button" data-value="pdf">PDF</button>
+          </div>
+        </div>
+
+        <div id="scale-field" class="field" hidden>
+          <span class="field-label" id="scale-label">해상도</span>
+          <div class="segmented segmented-2" role="group" aria-labelledby="scale-label" data-group="scale">
+            <button type="button" data-value="1">1x</button>
+            <button type="button" data-value="native" id="scale-native">원본</button>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button id="download" class="btn btn-primary" type="button">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+            다운로드
+          </button>
+          <button id="copy" class="btn" type="button">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+            클립보드에 복사
+          </button>
+          <button id="again" class="btn-link" type="button">다른 요소 다시 고르기</button>
+        </div>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="recent">
+        <h2>최근 캡처</h2>
+        <ul id="recent-list"></ul>
+      </div>
+    </aside>
+  </div>
+  <script type="module" src="result.js"></script>
+</body>
+</html>

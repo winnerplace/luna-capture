@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>루나 캡쳐</title>
+  <link rel="stylesheet" href="../shared/luna.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="head">
+      <span class="luna is-idle" aria-hidden="true"><span class="luna-body"></span><span class="luna-eyes"><span></span><span></span></span></span>
+      <h1>루나 캡쳐</h1>
+    </header>
+
+    <div class="page">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+      <span id="page-url" class="mono">현재 탭</span>
+    </div>
+
+    <section class="actions">
+      <button id="capture-full" class="action action-primary" type="button">
+        <span class="action-icon">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M12 7v8M8.5 11.5 12 15l3.5-3.5"></path></svg>
+        </span>
+        <span class="action-text">
+          <span class="action-title">전체 페이지 캡처</span>
+          <span class="action-desc">끝까지 자동으로 스크롤해 한 장으로 저장</span>
+        </span>
+        <kbd id="kbd-full" hidden></kbd>
+      </button>
+
+      <button id="capture-element" class="action" type="button">
+        <span class="action-icon">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M9 21H5a2 2 0 0 1-2-2v-4"></path><path d="m13 13 8 3-3.5 1.5L16 21z"></path></svg>
+        </span>
+        <span class="action-text">
+          <span class="action-title">요소 선택 캡처</span>
+          <span class="action-desc">페이지에서 고른 요소만 잘라서 저장</span>
+        </span>
+        <kbd id="kbd-element" hidden></kbd>
+      </button>
+
+      <p id="notice" class="notice" role="alert" hidden></p>
+    </section>
+
+    <section class="options">
+      <div class="field">
+        <span class="field-label" id="format-label">파일 형식</span>
+        <div class="segmented" role="group" aria-labelledby="format-label" data-setting="format">
+          <button type="button" data-value="png">PNG</button>
+          <button type="button" data-value="jpg">JPG</button>
+          <button type="button" data-value="pdf">PDF</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="after-label">캡처한 다음</span>
+        <div class="segmented" role="group" aria-labelledby="after-label" data-setting="after">
+          <button type="button" data-value="edit">편집 열기</button>
+          <button type="button" data-value="download">바로 저장</button>
+          <button type="button" data-value="copy">복사</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-text">
+          <span class="toggle-title">고정 헤더 한 번만 찍기</span>
+          <span class="toggle-desc">전체 페이지 캡처에서 반복되는 상단 바를 숨깁니다</span>
+        </span>
+        <button id="hide-sticky" class="switch" type="button" role="switch" aria-checked="true" aria-label="고정 헤더 한 번만 찍기">
+          <span class="track"><span class="knob"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <button id="open-recent" class="link" type="button">최근 캡처 보기</button>
+      <button id="open-shortcuts" class="link link-muted" type="button">단축키 변경</button>
+    </footer>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

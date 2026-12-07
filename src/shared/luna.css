@@ -1,0 +1,100 @@
+.luna {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: middle;
+}
+.luna-body {
+  position: absolute;
+  inset: 4%;
+  background: #ffc23a;
+  border-radius: 24%;
+  transform-origin: 50% 60%;
+}
+.luna-eyes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  display: flex;
+  justify-content: center;
+  gap: 0.2em;
+}
+.luna-eyes span {
+  display: block;
+  width: 0.075em;
+  height: 0.16em;
+  border-radius: 0.04em;
+  background: #000000;
+}
+.luna.is-idle .luna-body {
+  animation: luna-breathe 2.8s ease-in-out infinite;
+}
+.luna.is-idle .luna-eyes span {
+  animation: luna-blink 4.2s ease-in-out infinite;
+}
+.luna.is-capturing .luna-body {
+  animation: luna-morph 3.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.luna.is-capturing .luna-eyes {
+  animation: luna-look 3.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.luna.is-done .luna-body {
+  animation: luna-hop 1.6s cubic-bezier(0.3, 1.5, 0.5, 1) 2;
+}
+.luna.is-done .luna-eyes {
+  animation: luna-hop-eyes 1.6s cubic-bezier(0.3, 1.5, 0.5, 1) 2;
+}
+.luna.is-done .luna-eyes span,
+.luna.is-happy .luna-eyes span {
+  width: 0.12em;
+  height: 0.07em;
+  background: transparent;
+  border: 0.04em solid #000000;
+  border-bottom: 0;
+  border-radius: 0.12em 0.12em 0 0;
+}
+@keyframes luna-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 0.97); }
+}
+@keyframes luna-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.15); }
+}
+@keyframes luna-morph {
+  0%, 100% { border-radius: 24%; transform: none; }
+  14% { border-radius: 50%; transform: scale(0.94); }
+  28% { border-radius: 50%; transform: translateY(-12%) scale(0.9, 1.06); }
+  40% { border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%; transform: translateY(5%) scale(1.14, 0.82); }
+  54% { border-radius: 63% 37% 54% 46% / 43% 56% 44% 57%; transform: rotate(10deg); }
+  68% { border-radius: 0 50% 50% 50%; transform: rotate(45deg) scale(0.84); }
+  82% { border-radius: 50% 50% 18% 18% / 64% 64% 20% 20%; transform: translateY(6%) scale(1.08, 0.86); }
+}
+@keyframes luna-look {
+  0%, 100% { transform: none; }
+  14% { transform: translateY(-0.01em); }
+  28% { transform: translateY(-0.11em); }
+  40% { transform: translateY(0.04em) scaleY(0.7); }
+  54% { transform: translateX(0.03em); }
+  68% { transform: translateY(0.05em); }
+  82% { transform: translateY(0.06em); }
+}
+@keyframes luna-hop {
+  0%, 100% { transform: none; }
+  12% { transform: translateY(4%) scale(1.1, 0.88); }
+  30% { transform: translateY(-18%) scale(0.94, 1.06); }
+  48% { transform: scale(1.06, 0.94); }
+  60% { transform: none; }
+}
+@keyframes luna-hop-eyes {
+  0%, 100% { transform: none; }
+  12% { transform: translateY(0.03em); }
+  30% { transform: translateY(-0.16em); }
+  48% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luna * { animation: none !important; }
+}
