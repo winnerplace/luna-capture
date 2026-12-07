@@ -177,6 +177,61 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color
     };
   }
 
+  const SKIPPED_TEXT_PARENTS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+  const SKIPPED_INPUT_TYPES = new Set(['hidden', 'checkbox', 'radio', 'submit', 'button', 'reset', 'range', 'color', 'file', 'image']);
+  const SENSITIVE_AUTOCOMPLETE = /\b(email|tel|name|given-name|family-name|username|street-address|address-line\d|postal-code|cc-number|cc-csc|bday|one-time-code)\b/;
+
+  function plainRect(rect) {
+    return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+  }
+
+  function detectPii(keywords = []) {
+    const { findPii, maskHint } = globalThis.LunaPii;
+    const viewport = viewportSize();
+    const inViewport = (rect) =>
+      rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < viewport.height && rect.left < viewport.width;
+    const visible = (element) => {
+      if (!element) return false;
+      const style = getComputedStyle(element);
+      return style.visibility !== 'hidden' && style.display !== 'none';
+    };
+    const results = [];
+    if (!document.body) return results;
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) =>
+        node.data.length >= 3 && !SKIPPED_TEXT_PARENTS.has(node.parentElement?.tagName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const matches = findPii(node.data, keywords);
+      if (matches.length === 0 || !visible(node.parentElement)) continue;
+      for (const match of matches) {
+        range.setStart(node, match.start);
+        range.setEnd(node, match.end);
+        const rects = [...range.getClientRects()].filter(inViewport).map(plainRect);
+        if (rects.length) results.push({ kind: match.kind, hint: maskHint(node.data.slice(match.start, match.end)), rects });
+      }
+    }
+
+    for (const field of document.querySelectorAll('input, textarea')) {
+      const value = field.value;
+      const type = (field.getAttribute('type') || 'text').toLowerCase();
+      if (!value || SKIPPED_INPUT_TYPES.has(type)) continue;
+      const sensitive =
+        type === 'password' ||
+        type === 'email' ||
+        type === 'tel' ||
+        SENSITIVE_AUTOCOMPLETE.test(field.getAttribute('autocomplete') || '') ||
+        findPii(value, keywords).length > 0;
+      if (!sensitive || !visible(field)) continue;
+      const rect = field.getBoundingClientRect();
+      if (!inViewport(rect)) continue;
+      results.push({ kind: 'input', hint: type === 'password' ? '비밀번호' : maskHint(value), rects: [plainRect(rect)] });
+    }
+    return results;
+  }
+
   function pickedRect() {
     if (!pickedElement?.isConnected) return null;
     const rect = pickedElement.getBoundingClientRect();
@@ -417,6 +472,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color
 
   window.__lunaCapture = {
     prepare,
+    detectPii,
     pickedRect,
     scrollTo,
     hideFixed,

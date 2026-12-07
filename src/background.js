@@ -4,10 +4,11 @@ import { newCaptureId, saveCapture } from './shared/db.js';
 import { buildFilename } from './shared/filename.js';
 import { FORMATS, blobToDataUrl, canvasToBlob, exportImage } from './shared/export.js';
 import { RESTRICTED_MESSAGE, isRestrictedUrl } from './shared/restricted.js';
+import { applyRedactions, projectMatches } from './shared/redact.js';
 
 const SHOT_INTERVAL_MS = 550;
 const THUMB_WIDTH = 160;
-const OVERLAY_FILE = 'src/content/overlay.js';
+const PAGE_SCRIPTS = ['src/content/pii.js', 'src/content/overlay.js'];
 const PROGRESS_WINDOW_WIDTH = 360;
 const PROGRESS_WINDOW_HEIGHT = 380;
 
@@ -38,7 +39,7 @@ async function focusTab(tabId) {
 
 async function injectOverlay(tabId) {
   try {
-    await chrome.scripting.executeScript({ target: { tabId }, files: [OVERLAY_FILE] });
+    await chrome.scripting.executeScript({ target: { tabId }, files: PAGE_SCRIPTS });
   } catch {
     throw new CaptureError(RESTRICTED_MESSAGE);
   }
@@ -108,6 +109,7 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
     let context = null;
     let scale = metrics.devicePixelRatio;
     let fixedHidden = false;
+    const redactions = [];
 
     for (let index = 0; index < stops.length && !job.cancelled; index += 1) {
       const hideNow = kind === 'element' || (index > 0 && settings.hideSticky);
@@ -116,6 +118,7 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
         fixedHidden = true;
       }
       const position = await callPage(tabId, 'scrollTo', region.scrollX, stops[index]);
+      const found = await callPage(tabId, 'detectPii', settings.redactKeywords ?? []);
       await callPage(tabId, 'beforeShot');
       const bitmap = await shoot(tab.windowId);
       await callPage(tabId, 'afterShot');
@@ -124,7 +127,7 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
       if (!canvas) {
         scale = bitmap.width / metrics.innerWidth;
         canvas = new OffscreenCanvas(Math.round(fitted.width * scale), Math.round(fitted.height * scale));
-        context = canvas.getContext('2d');
+        context = canvas.getContext('2d', { willReadFrequently: true });
       }
       const slice = visibleSlice({
         scrollY: position.scrollY,
@@ -145,6 +148,18 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
           fitted.width * scale,
           slice.height * scale,
         );
+        if (found.length) {
+          redactions.push(
+            ...projectMatches(found, {
+              left: region.left - position.scrollX,
+              width: fitted.width,
+              srcY: slice.srcY,
+              destY: slice.destY,
+              height: slice.height,
+              scale,
+            }),
+          );
+        }
       }
       bitmap.close();
     }
@@ -157,6 +172,11 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
       await callPage(tabId, 'finish', '캡처를 취소했습니다', 'info');
       return;
     }
+
+    const original = await canvasToBlob(canvas, 'image/png');
+    const redactionSeed = Math.floor(Math.random() * 2 ** 31);
+    const redactionApplied = settings.autoRedact;
+    if (redactionApplied && redactions.length) applyRedactions(context, redactions, { scale, seed: redactionSeed });
 
     const record = {
       id: newCaptureId(),
@@ -171,7 +191,10 @@ async function capture(tabId, { kind, rect = null, selector = null }) {
       format: settings.format,
       truncated: fitted.truncated,
       tabId,
-      blob: await canvasToBlob(canvas, 'image/png'),
+      blob: original,
+      redactions,
+      redactionSeed,
+      redactionApplied,
       thumb: await exportImage(canvas, { format: 'png', scale: Math.min(1, THUMB_WIDTH / canvas.width) }),
     };
     await saveCapture(record);
@@ -224,9 +247,10 @@ async function closeProgressWindow(job, refocusWindowId) {
 
 async function deliver(record, settings, canvas, tab) {
   if (settings.after === 'copy') {
-    const copied = await callPage(tab.id, 'copyImage', await blobToDataUrl(record.blob)).catch(() => false);
+    const output = await canvasToBlob(canvas, 'image/png');
+    const copied = await callPage(tab.id, 'copyImage', await blobToDataUrl(output)).catch(() => false);
     if (copied) {
-      await callPage(tab.id, 'finish', '클립보드에 복사했습니다', 'done');
+      await callPage(tab.id, 'finish', withRedactionNote('클립보드에 복사했습니다', record), 'done');
       return;
     }
   }
@@ -236,7 +260,7 @@ async function deliver(record, settings, canvas, tab) {
       url: await blobToDataUrl(blob),
       filename: buildFilename({ url: record.url, date: new Date(record.createdAt), ext: FORMATS[settings.format].ext }),
     });
-    await callPage(tab.id, 'finish', '다운로드 폴더에 저장했습니다', 'done');
+    await callPage(tab.id, 'finish', withRedactionNote('다운로드 폴더에 저장했습니다', record), 'done');
     return;
   }
   await callPage(tab.id, 'finish', null);
@@ -247,6 +271,10 @@ async function deliver(record, settings, canvas, tab) {
     index: tab.index + 1,
     openerTabId: tab.id,
   });
+}
+
+function withRedactionNote(message, record) {
+  return record.redactionApplied && record.redactions.length ? `${message}. 개인정보 ${record.redactions.length}곳을 가렸습니다` : message;
 }
 
 async function report(tabId, error) {

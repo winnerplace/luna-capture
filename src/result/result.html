@@ -55,6 +55,20 @@
         <span id="done-text">캡처를 마쳤습니다</span>
       </div>
 
+      <section id="redactions" class="redactions" aria-labelledby="redactions-title" hidden>
+        <div class="redactions-head">
+          <div class="redactions-title">
+            <h2 id="redactions-title">개인정보 가리기</h2>
+            <span id="redactions-count" class="count"></span>
+          </div>
+          <button id="redactions-switch" class="switch" type="button" role="switch" aria-checked="true" aria-label="이 캡처의 개인정보 가리기">
+            <span class="track"><span class="knob"></span></span>
+          </button>
+        </div>
+        <p id="redactions-empty" class="redactions-empty" hidden>이 캡처에서 찾은 개인정보가 없습니다</p>
+        <ul id="redaction-list"></ul>
+      </section>
+
       <div id="details" class="details" hidden>
         <div class="field">
           <label for="filename" class="field-label">파일 이름</label>

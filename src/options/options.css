@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: #f6f7f9;
+}
+body {
+  color: #15171a;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #2d5bff;
+  outline-offset: 2px;
+}
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 16px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.head .luna {
+  font-size: 36px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+h2 {
+  margin: 0;
+  font-size: 16px;
+}
+h3 {
+  margin: 0;
+  font-size: 13px;
+  color: #4b515a;
+}
+p {
+  margin: 0;
+  color: #4b515a;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid #e6e8ec;
+  border-radius: 14px;
+  background: #ffffff;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.detects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.detects ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #3a3f47;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.help {
+  font-size: 13px;
+}
+textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5d8de;
+  border-radius: 10px;
+  resize: vertical;
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary {
+  background: #2d5bff;
+  color: #ffffff;
+}
+.btn-primary:hover {
+  background: #1e3fc2;
+}
+.status {
+  font-size: 13px;
+  color: #0f7036;
+}
+.switch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.track {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: #c9cdd4;
+  transition: background 120ms;
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: left 120ms;
+}
+.switch[aria-checked="true"] .track {
+  background: #2d5bff;
+}
+.switch[aria-checked="true"] .knob {
+  left: 19px;
+}

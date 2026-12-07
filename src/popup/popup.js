@@ -46,6 +46,12 @@ function bindEvents() {
   }
 
   $('hide-sticky').addEventListener('click', () => updateSetting('hideSticky', !settings.hideSticky));
+  $('auto-redact').addEventListener('click', () => updateSetting('autoRedact', !settings.autoRedact));
+
+  $('open-options').addEventListener('click', async () => {
+    await chrome.runtime.openOptionsPage();
+    window.close();
+  });
 
   $('open-recent').addEventListener('click', async () => {
     await chrome.tabs.create({ url: chrome.runtime.getURL('src/result/result.html') });
@@ -91,6 +97,7 @@ function renderSettings() {
     }
   }
   $('hide-sticky').setAttribute('aria-checked', String(settings.hideSticky));
+  $('auto-redact').setAttribute('aria-checked', String(settings.autoRedact));
 }
 
 async function updateSetting(key, value) {

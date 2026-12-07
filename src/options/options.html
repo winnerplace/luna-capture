@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>루나 캡쳐 설정</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../shared/luna.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <span class="luna is-idle" aria-hidden="true"><span class="luna-body"></span><span class="luna-eyes"><span></span><span></span></span></span>
+      <h1>루나 캡쳐 설정</h1>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <div class="row-text">
+          <h2>개인정보 자동 가리기</h2>
+          <p>캡처할 때 화면에 보이는 개인정보를 찾아 모자이크합니다. 가린 항목은 결과 화면에서 하나씩 해제할 수 있습니다.</p>
+        </div>
+        <button id="auto-redact" class="switch" type="button" role="switch" aria-checked="true" aria-label="개인정보 자동 가리기">
+          <span class="track"><span class="knob"></span></span>
+        </button>
+      </div>
+
+      <div class="detects">
+        <h3>자동으로 찾는 항목</h3>
+        <ul>
+          <li>이메일 주소</li>
+          <li>휴대폰과 지역번호 전화번호</li>
+          <li>주민등록번호, 외국인등록번호</li>
+          <li>카드번호(검증 숫자가 맞는 것만)</li>
+          <li>비밀번호, 이메일, 전화번호, 이름 입력란에 들어 있는 값</li>
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="keywords">추가로 가릴 단어</label>
+        <p id="keywords-help" class="help">이름, 회사명, 프로젝트 코드처럼 패턴으로 찾을 수 없는 단어를 한 줄에 하나씩 적으십시오. 두 글자 이상만 찾고, 대소문자는 구분하지 않습니다.</p>
+        <textarea id="keywords" rows="6" spellcheck="false" aria-describedby="keywords-help" placeholder="홍길동&#10;Project Luna"></textarea>
+        <div class="actions">
+          <button id="save" class="btn btn-primary" type="button">저장</button>
+          <span id="status" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>찾지 못하는 경우</h2>
+      <p>이미지나 캔버스 안의 글자, 다른 사이트에서 불러온 iframe 안의 글자는 찾지 못합니다. 공유하기 전에 결과 화면에서 한 번 더 확인하고, 필요하면 가리기 도구로 직접 덮으십시오.</p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

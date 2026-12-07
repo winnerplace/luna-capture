@@ -2,6 +2,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   format: 'png',
   after: 'edit',
   hideSticky: true,
+  autoRedact: true,
+  redactKeywords: [],
 });
 
 export async function loadSettings() {

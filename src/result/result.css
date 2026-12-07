@@ -244,6 +244,137 @@ code {
 .done .luna {
   font-size: 36px;
 }
+.redactions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+}
+.redactions[hidden] {
+  display: none;
+}
+.redactions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.redactions-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.redactions-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #4b515a;
+}
+.redactions-empty[hidden],
+.switch[hidden] {
+  display: none;
+}
+.switch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.track {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: #c9cdd4;
+  transition: background 120ms;
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: left 120ms;
+}
+.switch[aria-checked="true"] .track {
+  background: #2d5bff;
+}
+.switch[aria-checked="true"] .knob {
+  left: 19px;
+}
+.redactions h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.count {
+  font-size: 12px;
+  color: #4b515a;
+}
+.redactions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow: auto;
+}
+.redactions li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-top: 1px solid #f1f3f4;
+}
+.redactions li:first-child {
+  border-top: 0;
+}
+.redaction-kind {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff6e2;
+  color: #7a4a00;
+  font-size: 11px;
+  font-weight: 600;
+}
+.redaction-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #3a3f47;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.redactions li[data-enabled="false"] .redaction-hint {
+  color: #8a1c1c;
+}
+.redaction-toggle {
+  flex: none;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d5d8de;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.redaction-toggle:hover {
+  background: #f6f7f9;
+}
 .details {
   display: flex;
   flex-direction: column;

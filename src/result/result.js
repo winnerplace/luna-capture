@@ -2,6 +2,8 @@ import { getCapture, listCaptures } from '../shared/db.js';
 import { FORMATS, exportImage } from '../shared/export.js';
 import { buildFilename, sanitizeFilename } from '../shared/filename.js';
 import { pixelate } from '../shared/mosaic.js';
+import { applyRedactions, clipRect, obscureRect, rectSeed, redactionBlock } from '../shared/redact.js';
+import '../content/pii.js';
 
 const FRESH_WINDOW_MS = 60_000;
 const HISTORY_LIMIT = 10;
@@ -9,10 +11,12 @@ const PEN_COLOR = '#FF3B30';
 const MASK_COLOR = '#15171A';
 const MOSAIC_BLOCK_CSS_PX = 12;
 const MASK_STYLE_KEY = 'luna-capture:mask-style';
+const MOSAIC_NOISE = 24;
+const KIND_LABELS = globalThis.LunaPii.KIND_LABELS;
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
-const context = canvas.getContext('2d');
+const context = canvas.getContext('2d', { willReadFrequently: true });
 const wrap = $('canvas-wrap');
 const marquee = $('marquee');
 const params = new URLSearchParams(location.search);
@@ -23,6 +27,9 @@ const state = {
   scale: 'native',
   tool: null,
   maskStyle: readMaskStyle(),
+  original: null,
+  offset: { x: 0, y: 0 },
+  redactionEnabled: [],
   history: [],
   drag: null,
   objectUrls: [],
@@ -44,11 +51,17 @@ async function init() {
   state.record = record;
   state.format = FORMATS[record.format] ? record.format : 'png';
 
-  const bitmap = await createImageBitmap(record.blob);
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  state.original = await createImageBitmap(record.blob);
+  canvas.width = state.original.width;
+  canvas.height = state.original.height;
+  context.drawImage(state.original, 0, 0);
+  const redactions = record.redactions ?? [];
+  const applied = record.redactionApplied ?? true;
+  state.redactionEnabled = redactions.map(() => applied);
+  if (applied && redactions.length) {
+    applyRedactions(context, redactions, { scale: record.scale, seed: record.redactionSeed, offset: state.offset });
+  }
+  renderRedactions();
 
   renderHeader();
   renderDetails();
@@ -142,9 +155,10 @@ function bindEvents() {
     tool.addEventListener('click', () => setTool(state.tool === tool.dataset.tool ? null : tool.dataset.tool));
   }
   $('undo').addEventListener('click', undo);
+  $('redactions-switch').addEventListener('click', toggleAllRedactions);
   $('mask-options').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-mask-style]');
-    if (button) setMaskStyle(button.dataset.maskStyle);
+    if (button) setMaskStyle(button.dataset.maskStyle, { announce: true });
   });
   setMaskStyle(state.maskStyle);
 
@@ -198,8 +212,11 @@ function readMaskStyle() {
   }
 }
 
-function setMaskStyle(style) {
+function setMaskStyle(style, { announce = false } = {}) {
   state.maskStyle = style === 'mosaic' ? 'mosaic' : 'fill';
+  if (announce && state.maskStyle === 'mosaic') {
+    setStatus('모자이크는 원래 글자를 일부 추정할 수 있습니다. 비밀번호나 개인정보는 채우기로 가리십시오', 'info');
+  }
   for (const button of document.querySelectorAll('[data-mask-style]')) {
     button.setAttribute('aria-pressed', String(button.dataset.maskStyle === state.maskStyle));
   }
@@ -216,7 +233,7 @@ function applyMask(rect) {
   }
   const block = Math.max(4, Math.round(MOSAIC_BLOCK_CSS_PX * state.record.scale));
   const pixels = context.getImageData(rect.x, rect.y, rect.width, rect.height);
-  pixelate(pixels.data, rect.width, rect.height, block);
+  pixelate(pixels.data, rect.width, rect.height, block, { noise: MOSAIC_NOISE });
   context.putImageData(pixels, rect.x, rect.y);
 }
 
@@ -237,7 +254,7 @@ function snapshot() {
 }
 
 function pushHistory() {
-  state.history.push(snapshot());
+  state.history.push({ image: snapshot(), offset: { ...state.offset }, enabled: [...state.redactionEnabled] });
   if (state.history.length > HISTORY_LIMIT) state.history.shift();
   $('undo').disabled = false;
 }
@@ -245,9 +262,12 @@ function pushHistory() {
 function undo() {
   const previous = state.history.pop();
   if (!previous) return;
-  canvas.width = previous.width;
-  canvas.height = previous.height;
-  context.drawImage(previous, 0, 0);
+  canvas.width = previous.image.width;
+  canvas.height = previous.image.height;
+  context.drawImage(previous.image, 0, 0);
+  state.offset = previous.offset;
+  state.redactionEnabled = previous.enabled;
+  renderRedactions();
   $('undo').disabled = state.history.length === 0;
   fitCanvas();
   renderSize();
@@ -314,6 +334,7 @@ function onPointerUp(event) {
   canvas.width = rect.width;
   canvas.height = rect.height;
   context.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
+  state.offset = { x: state.offset.x + rect.x, y: state.offset.y + rect.y };
   setTool(null);
   fitCanvas();
   renderSize();
@@ -433,3 +454,75 @@ async function renderRecent(currentId) {
 }
 
 window.addEventListener('pagehide', () => state.objectUrls.forEach((url) => URL.revokeObjectURL(url)));
+
+function renderRedactions() {
+  const items = state.record?.redactions;
+  $('redactions').hidden = !items;
+  if (!items) return;
+  const active = state.redactionEnabled.filter(Boolean).length;
+  const empty = items.length === 0;
+  $('redactions-empty').hidden = !empty;
+  $('redactions-switch').hidden = empty;
+  $('redactions-switch').setAttribute('aria-checked', String(!empty && active === items.length));
+  $('redactions-count').textContent = empty ? '' : `${active} / ${items.length}곳 가림`;
+  const list = $('redaction-list');
+  list.replaceChildren();
+  items.forEach((item, index) => {
+    const enabled = state.redactionEnabled[index];
+    const row = document.createElement('li');
+    row.dataset.enabled = String(enabled);
+    const kind = document.createElement('span');
+    kind.className = 'redaction-kind';
+    kind.textContent = KIND_LABELS[item.kind] ?? item.kind;
+    const hint = document.createElement('span');
+    hint.className = 'redaction-hint mono';
+    hint.textContent = item.hint;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'redaction-toggle';
+    toggle.textContent = enabled ? '해제' : '다시 가리기';
+    toggle.setAttribute('aria-label', `${kind.textContent} ${item.hint} ${toggle.textContent}`);
+    toggle.addEventListener('click', () => toggleRedaction(index));
+    row.append(kind, hint, toggle);
+    list.append(row);
+  });
+}
+
+function toggleRedaction(index) {
+  pushHistory();
+  const enable = !state.redactionEnabled[index];
+  setRedaction(index, enable);
+  renderRedactions();
+  setStatus(enable ? '다시 가렸습니다' : '가림을 해제했습니다. 저장하기 전에 공유해도 되는 정보인지 확인하십시오', enable ? 'done' : 'info');
+}
+
+function toggleAllRedactions() {
+  const items = state.record.redactions;
+  const enable = state.redactionEnabled.filter(Boolean).length < items.length;
+  pushHistory();
+  items.forEach((_, index) => {
+    if (state.redactionEnabled[index] !== enable) setRedaction(index, enable);
+  });
+  renderRedactions();
+  setStatus(
+    enable ? `개인정보 ${items.length}곳을 가렸습니다` : '이 캡처의 개인정보 가리기를 껐습니다. 저장하기 전에 공유해도 되는 정보인지 확인하십시오',
+    enable ? 'done' : 'info',
+  );
+}
+
+function setRedaction(index, enable) {
+  const { record } = state;
+  const item = record.redactions[index];
+  state.redactionEnabled[index] = enable;
+  const block = redactionBlock(record.scale);
+  item.rects.forEach((rect, rectIndex) => {
+    const clipped = clipRect(rect, canvas.width, canvas.height, state.offset);
+    if (!clipped) return;
+    if (enable) {
+      obscureRect(context, clipped, { block, seed: rectSeed(record.redactionSeed, index, rectIndex) });
+    } else {
+      const { x, y, width, height } = clipped;
+      context.drawImage(state.original, x + state.offset.x, y + state.offset.y, width, height, x, y, width, height);
+    }
+  });
+}
